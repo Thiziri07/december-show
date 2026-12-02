@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The December Show</title>
+<style>
+:root{--bg:#eef3fb;--card:#fff;--ink:#2d3a5a;--mut:#7c88a6;--blue:#a9c6ee;--blue2:#dce8f9;--lav:#cfc6ee;--lav2:#ece8f8;--silver:#c9d0dc}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:linear-gradient(160deg,#f6f9ff,var(--bg) 55%,var(--lav2));display:flex;flex-direction:column-reverse}
+nav{display:flex;justify-content:space-around;background:#fffd;border-top:1px solid var(--silver);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;border:0;font:inherit;font-size:12px;color:var(--mut);padding:8px 2px;border-radius:12px;cursor:pointer}
+nav button.on{background:var(--blue2);color:var(--ink)}
+main{flex:1;overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 24px;max-width:760px;width:100%;margin:0 auto}
+@media(min-width:800px){body{flex-direction:row-reverse}nav{flex-direction:column;justify-content:flex-start;width:170px;border-top:0;border-left:1px solid var(--silver);padding:24px 10px;gap:6px}nav button{flex:0;font-size:15px;text-align:left;padding:12px}}
+h1{font-weight:400;letter-spacing:.18em;font-size:22px;margin:0 0 4px;text-align:center}
+h2{font-weight:400;font-size:20px;margin:0 0 10px}
+.sub{text-align:center;color:var(--mut);letter-spacing:.14em;font-size:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--silver);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #a9c6ee33}
+.hero{text-align:center;background:linear-gradient(180deg,#fff,var(--blue2));padding:28px 16px}
+.snow{color:var(--blue);letter-spacing:.6em;font-size:14px}
+.stats{display:flex;gap:10px}.stats div{flex:1;text-align:center;background:var(--lav2);border-radius:14px;padding:12px 4px}
+.stats b{display:block;font-size:24px;font-weight:400}.stats span{font-size:11px;color:var(--mut);letter-spacing:.1em}
+.bar{height:10px;background:var(--blue2);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--lav))}
+input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid var(--silver);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}label{display:block;margin:12px 0 4px;font-size:14px}
+.btn{font:inherit;background:var(--blue);color:#1f2c4d;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+.btn.alt{background:var(--lav2)}.btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.row>input[type=text]{flex:1}
+.goal{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--silver)}.goal:last-child{border:0}
+.goal span{flex:1}.done span{text-decoration:line-through;color:var(--mut)}
+.goal input[type=checkbox]{width:22px;height:22px;accent-color:#8fb0e6}
+.note{color:var(--mut);font-size:13px}.ep.now{border-color:var(--lav);background:var(--lav2)}
+.ep small{color:var(--mut);letter-spacing:.12em}
+</style></head><body>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const KEY='decemberShow.v1';
+const EPS=[['Episode 1','BREAK YOUR ROUTINE','Dec 1 – 7',1,7,'Small changes, fresh air.'],
+['Episode 2','THE COMEBACK','Dec 8 – 14',8,14,'Pick things back up, gently.'],
+['Episode 3','NO MORE EXCUSES','Dec 15 – 21',15,21,'Show up for what matters.'],
+['Episode 4','THE GRAND FINALE','Dec 22 – 31',22,31,'Close the month with intention.']];
+const FRI=[['2026-12-04','Dec 4 · Episode 1'],['2026-12-11','Dec 11 · Episode 2'],['2026-12-18','Dec 18 · Episode 3'],['2026-12-25','Dec 25 · Episode 4']];
+const QS=[['a','What did I accomplish?'],['b','What did I fail to complete?'],['c','What was difficult?'],['d','What did I learn?'],['e','What is my goal for next week?']];
+let S={goals:[],recaps:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let view='home',edit=null,fri=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const xp=()=>S.goals.filter(g=>g.done).length*10+Object.keys(S.recaps).length*5;
+const MAXXP=70;
+function curEp(){const n=new Date();if(n.getFullYear()!==2026||n.getMonth()!==11)return -1;const d=n.getDate();return EPS.findIndex(e=>d>=e[3]&&d<=e[4])}
+function nav(){const T=[['home','Home'],['goals','My Goals'],['eps','Episodes'],['recap','Friday Recap'],['xp','My XP']];
+ document.getElementById('nav').innerHTML=T.map(t=>`<button class="${view===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}
+function go(v){view=v;edit=null;draw()}
+function bar(){return `<div class="bar"><i style="width:${Math.min(100,xp()/MAXXP*100)}%"></i></div>`}
+function home(){const d=S.goals.filter(g=>g.done).length;
+return `<div class="card hero"><div class="snow">❄ ❅ ❆ ❅ ❄</div><h1>WELCOME TO NORTHERN VILLAGE</h1><div class="sub">THE DECEMBER SHOW — DECEMBER 2026</div>
+<p class="note">A slower December. Warm rituals. Clear priorities. Steady progress.</p></div>
+<div class="card"><h2>My progress</h2><div class="stats"><div><b>${d}/${S.goals.length}</b><span>GOALS DONE</span></div><div><b>${Object.keys(S.recaps).length}/4</b><span>RECAPS</span></div><div><b>${xp()}</b><span>XP</span></div></div>${bar()}</div>`}
+function goals(){const n=S.goals.length;
+return `<div class="card"><h2>My Goals</h2><p class="note">Choose 2–5 personal goals for December. ${n<2?'Add at least '+(2-n)+' more.':''}</p>
+${n<5?`<div class="row"><input type="text" id="ng" placeholder="A goal for this December…" onkeydown="if(event.key==='Enter')addG()"><button class="btn" onclick="addG()">Add</button></div>`:'<p class="note">You have 5 goals, the maximum.</p>'}</div>
+<div class="card">${n?S.goals.map(g=>edit===g.id?`<div class="goal"><input type="text" id="eg" value="${esc(g.text)}"><button class="btn sm" onclick="saveG('${g.id}')">Save</button></div>`:
+`<div class="goal ${g.done?'done':''}"><input type="checkbox" ${g.done?'checked':''} onchange="tog('${g.id}')"><span>${esc(g.text)}</span><button class="btn alt sm" onclick="edit='${g.id}';draw()">Edit</button><button class="btn alt sm" onclick="delG('${g.id}')">Delete</button></div>`).join(''):'<p class="note">No goals yet.</p>'}
+<p class="note">Completed goals: ${S.goals.filter(g=>g.done).length} · XP from goals: ${S.goals.filter(g=>g.done).length*10}</p></div>`}
+function addG(){const i=document.getElementById('ng'),t=i.value.trim();if(!t||S.goals.length>=5)return;S.goals.push({id:'g'+Date.now(),text:t,done:false});save();draw()}
+function saveG(id){const t=document.getElementById('eg').value.trim();if(t)S.goals.find(g=>g.id===id).text=t;edit=null;save();draw()}
+function tog(id){const g=S.goals.find(g=>g.id===id);g.done=!g.done;save();draw()}
+function delG(id){if(confirm('Delete this goal?')){S.goals=S.goals.filter(g=>g.id!==id);save();draw()}}
+function eps(){const c=curEp();return EPS.map((e,i)=>`<div class="card ep ${i===c?'now':''}"><small>${e[0].toUpperCase()} · ${e[2].toUpperCase()}</small><h2>${e[1]}</h2><p class="note">${e[5]}</p></div>`).join('')}
+function recap(){if(!fri){const t=new Date().toISOString().slice(0,10);fri=(FRI.find(f=>f[0]>=t)||FRI[3])[0]}
+const r=S.recaps[fri]||{};
+return `<div class="card"><h2>Pause & reflect</h2><p class="note">A relaxed weekly review. No scores, no debate. Just you.</p>
+<label>Which Friday?</label><select onchange="fri=this.value;draw()">${FRI.map(f=>`<option value="${f[0]}" ${f[0]===fri?'selected':''}>${f[1]}${S.recaps[f[0]]?' ✓':''}</option>`).join('')}</select>
+${QS.map(q=>`<label>${q[1]}</label><textarea id="q_${q[0]}">${esc(r[q[0]]||'')}</textarea>`).join('')}
+<p><button class="btn" onclick="saveR()">Save recap</button> <span class="note">${S.recaps[fri]?'Saved ✓ (+5 XP)':'+5 XP when you save'}</span></p></div>`}
+function saveR(){const r={};QS.forEach(q=>r[q[0]]=document.getElementById('q_'+q[0]).value);S.recaps[fri]=r;save();draw()}
+function xpv(){const d=S.goals.filter(g=>g.done).length,r=Object.keys(S.recaps).length;
+return `<div class="card hero"><h1>${xp()} XP</h1><div class="sub">OF ${MAXXP} POSSIBLE</div>${bar()}</div>
+<div class="card"><div class="goal"><span>Completed goals (${d} × 10)</span><b>${d*10}</b></div><div class="goal"><span>Friday Recaps (${r} × 5)</span><b>${r*5}</b></div></div>`}
+function draw(){nav();document.getElementById('app').innerHTML={home,goals,eps,recap,xp:xpv}[view]()}
+draw();
+</script></body></html>

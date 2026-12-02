@@ -1,0 +1,9 @@
+{
+  "name": "the-december-show",
+  "version": "1.0.0",
+  "description": "The December Show — December 2026",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist:win": "electron-builder --win portable" },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "build": { "appId": "show.december.app", "productName": "The December Show", "files": ["main.js", "www/**"] }
+}
